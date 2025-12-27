@@ -70,6 +70,18 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    watchAd: {
+      method: 'POST' as const,
+      path: '/api/game/watch-ad',
+      responses: {
+        200: z.object({ 
+          balance: z.number(), 
+          earned: z.number()
+        }),
+        429: errorSchemas.badRequest, // Too many ads watched
+        401: errorSchemas.unauthorized,
+      },
+    },
     sync: { // For offline earnings and general sync
       method: 'POST' as const,
       path: '/api/game/sync',

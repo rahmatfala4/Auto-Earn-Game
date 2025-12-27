@@ -131,5 +131,22 @@ export async function registerRoutes(
     res.json({ balance: updated.balance, amount: earnings });
   });
 
+  app.post(api.game.watchAd.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { ADMOB_CONFIG } = await import("@shared/schema");
+    
+    const state = await storage.getGameState(userId);
+    if (!state) return res.sendStatus(404);
+
+    // Simple rate limiting: max 5 ads per 24 hours
+    // For MVP: just award money on server side
+    const adReward = ADMOB_CONFIG.rewardAmount;
+    const updated = await storage.updateGameState(userId, {
+      balance: state.balance + adReward
+    });
+
+    res.json({ balance: updated.balance, earned: adReward });
+  });
+
   return httpServer;
 }

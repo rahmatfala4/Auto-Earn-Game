@@ -1,16 +1,18 @@
 import { useGameState, useClick } from "@/hooks/use-game";
+import { useWatchAd } from "@/hooks/use-ads";
 import { Sidebar, MobileNav } from "@/components/layout/sidebar";
 import { ShinyButton } from "@/components/ui/shiny-button";
 import { BusinessCard } from "@/components/game/business-card";
 import { BUSINESS_TYPES } from "@shared/schema";
 import { NumberFlow } from "@/components/ui/number-flow";
-import { Coins, Loader2, MousePointer2 } from "lucide-react";
+import { Coins, Loader2, MousePointer2, Play } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 
 export default function Dashboard() {
   const { data: gameState, isLoading } = useGameState();
   const clickMutation = useClick();
+  const { watchAd, isWatching } = useWatchAd();
   const [clickEffects, setClickEffects] = useState<{id: number, x: number, y: number, val: number}[]>([]);
 
   if (isLoading || !gameState) {
@@ -63,7 +65,14 @@ export default function Dashboard() {
               <p className="text-xs text-muted-foreground uppercase">Click Power</p>
               <p className="font-mono font-bold text-accent">+${gameState.clickPower}</p>
             </div>
-            {/* Future: Net Worth or CPS */}
+            <button
+              onClick={() => watchAd()}
+              disabled={isWatching}
+              className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:opacity-50 px-6 py-2 rounded-xl text-white font-bold flex items-center gap-2 transition-all"
+            >
+              <Play className="w-4 h-4" />
+              {isWatching ? "Watching..." : "Watch Ad"}
+            </button>
           </div>
         </header>
 

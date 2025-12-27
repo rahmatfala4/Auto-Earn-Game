@@ -36,4 +36,12 @@ export const updateGameStateSchema = createInsertSchema(gameState).omit({
 export type GameState = typeof gameState.$inferSelect;
 export type InsertGameState = z.infer<typeof updateGameStateSchema>;
 
+// Google AdMob Configuration
+export const ADMOB_CONFIG = {
+  publisherId: "pub-4097764438032261",
+  appId: "ca-app-pub-4097764438032261~9793485063",
+  rewardAdUnitId: "ca-app-pub-4097764438032261/2278791277",
+  rewardAmount: 500, // Amount earned for watching a reward ad
+};
+
 export * from "./models/auth";
