@@ -1,38 +1,37 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
 
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { gameState, type GameState, type InsertGameState, users } from "@shared/schema";
+import { eq, sql } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getGameState(userId: string): Promise<GameState | undefined>;
+  createGameState(userId: string): Promise<GameState>;
+  updateGameState(userId: string, updates: Partial<GameState>): Promise<GameState>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getGameState(userId: string): Promise<GameState | undefined> {
+    const [state] = await db.select().from(gameState).where(eq(gameState.userId, userId));
+    return state;
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async createGameState(userId: string): Promise<GameState> {
+    const [state] = await db.insert(gameState).values({
+      userId,
+      balance: 0,
+      clickPower: 1,
+      businesses: {},
+    }).returning();
+    return state;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async updateGameState(userId: string, updates: Partial<GameState>): Promise<GameState> {
+    const [updated] = await db.update(gameState)
+      .set({ ...updates, lastLogin: new Date() }) // Always update last login on state change
+      .where(eq(gameState.userId, userId))
+      .returning();
+    return updated;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
