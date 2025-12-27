@@ -9,6 +9,7 @@ import { Loader2 } from "lucide-react";
 import Dashboard from "@/pages/dashboard";
 import LoginPage from "@/pages/login-page";
 import Profile from "@/pages/profile";
+import WithdrawPage from "@/pages/withdraw";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -37,6 +38,9 @@ function Router() {
       </Route>
       <Route path="/profile">
         <ProtectedRoute component={Profile} />
+      </Route>
+      <Route path="/withdraw">
+        <ProtectedRoute component={WithdrawPage} />
       </Route>
       <Route path="/login" component={LoginPage} />
       <Route component={NotFound} />

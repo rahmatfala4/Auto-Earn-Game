@@ -1,6 +1,6 @@
 
 import { z } from 'zod';
-import { gameState, updateGameStateSchema } from './schema';
+import { gameState, withdrawals, updateGameStateSchema } from './schema';
 
 // Error schemas
 export const errorSchemas = {
@@ -89,6 +89,31 @@ export const api = {
         200: z.custom<typeof gameState.$inferSelect>(),
         401: errorSchemas.unauthorized,
       }
+    },
+    withdraw: {
+      method: 'POST' as const,
+      path: '/api/game/withdraw',
+      input: z.object({
+        amount: z.number().int().min(50000).max(5000000),
+        ewallet: z.string().min(1),
+        ewalletType: z.enum(['OVO', 'DANA', 'GCash', 'GrabPay', 'LinkAja']),
+      }),
+      responses: {
+        200: z.object({
+          withdrawal: z.custom<typeof withdrawals.$inferSelect>(),
+          clientSecret: z.string().optional(),
+        }),
+        400: errorSchemas.badRequest,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    getWithdrawals: {
+      method: 'GET' as const,
+      path: '/api/game/withdrawals',
+      responses: {
+        200: z.array(z.custom<typeof withdrawals.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
     }
   },
 };

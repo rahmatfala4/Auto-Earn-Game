@@ -138,14 +138,55 @@ export async function registerRoutes(
     const state = await storage.getGameState(userId);
     if (!state) return res.sendStatus(404);
 
-    // Simple rate limiting: max 5 ads per 24 hours
-    // For MVP: just award money on server side
     const adReward = ADMOB_CONFIG.rewardAmount;
     const updated = await storage.updateGameState(userId, {
       balance: state.balance + adReward
     });
 
     res.json({ balance: updated.balance, earned: adReward });
+  });
+
+  app.post(api.game.withdraw.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { amount, ewallet, ewalletType } = req.body;
+    const { WITHDRAWAL_CONFIG } = await import("@shared/schema");
+
+    // Validate amount
+    if (amount < WITHDRAWAL_CONFIG.minAmount || amount > WITHDRAWAL_CONFIG.maxAmount) {
+      return res.status(400).json({ 
+        message: `Amount must be between ${WITHDRAWAL_CONFIG.minAmount} and ${WITHDRAWAL_CONFIG.maxAmount}` 
+      });
+    }
+
+    const state = await storage.getGameState(userId);
+    if (!state) return res.sendStatus(404);
+
+    if (state.balance < amount) {
+      return res.status(400).json({ message: "Insufficient balance" });
+    }
+
+    // Create withdrawal record
+    const withdrawal = await storage.createWithdrawal(userId, {
+      amount,
+      ewallet,
+      ewalletType
+    });
+
+    // Deduct balance immediately
+    await storage.updateGameState(userId, {
+      balance: state.balance - amount
+    });
+
+    res.json({ 
+      withdrawal,
+      clientSecret: "stripe_client_secret_placeholder" // In production, integrate with Stripe
+    });
+  });
+
+  app.get(api.game.getWithdrawals.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const userWithdrawals = await storage.getWithdrawals(userId);
+    res.json(userWithdrawals);
   });
 
   return httpServer;

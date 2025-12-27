@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
-import { Home, Zap, User, Settings, LogOut } from "lucide-react";
+import { Home, Zap, User, Settings, LogOut, CreditCard } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 export function Sidebar() {
@@ -10,6 +10,7 @@ export function Sidebar() {
   const navItems = [
     { href: "/", icon: Home, label: "Empire" },
     { href: "/upgrades", icon: Zap, label: "Upgrades" },
+    { href: "/withdraw", icon: CreditCard, label: "Withdraw" },
     { href: "/profile", icon: User, label: "Profile" },
   ];
 
@@ -75,7 +76,7 @@ export function MobileNav() {
   
   const navItems = [
     { href: "/", icon: Home },
-    { href: "/upgrades", icon: Zap },
+    { href: "/withdraw", icon: CreditCard },
     { href: "/profile", icon: User },
   ];
 
