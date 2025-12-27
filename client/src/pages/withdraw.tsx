@@ -22,7 +22,7 @@ export default function WithdrawPage() {
 
   // Fetch withdrawal history
   const { data: withdrawals = [] } = useQuery({
-    queryKey: ["/api/game/withdrawals"],
+    queryKey: [api.game.getWithdrawals.path],
     queryFn: async () => {
       const res = await fetch(api.game.getWithdrawals.path, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch withdrawals");
@@ -34,7 +34,7 @@ export default function WithdrawPage() {
   const withdrawMutation = useMutation({
     mutationFn: async () => {
       const res = await fetch(api.game.withdraw.path, {
-        method: "POST",
+        method: api.game.withdraw.method,
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -45,8 +45,8 @@ export default function WithdrawPage() {
       });
 
       if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || "Withdrawal failed");
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || `Withdrawal failed: ${res.statusText}`);
       }
 
       return res.json();
@@ -54,8 +54,8 @@ export default function WithdrawPage() {
     onSuccess: () => {
       setAmount("");
       setEwallet("");
-      queryClient.invalidateQueries({ queryKey: ["/api/game/state"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/game/withdrawals"] });
+      queryClient.invalidateQueries({ queryKey: [api.game.get.path] });
+      queryClient.invalidateQueries({ queryKey: [api.game.getWithdrawals.path] });
       refetchGame();
     },
   });

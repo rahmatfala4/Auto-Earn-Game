@@ -54,7 +54,6 @@ export type InsertWithdrawal = z.infer<typeof withdrawalSchema>;
 // Google AdMob Configuration
 export const ADMOB_CONFIG = {
   publisherId: "pub-4097764438032261",
-  appId: "ca-app-pub-4097764438032261~9793485063",
   rewardAdUnitId: "ca-app-pub-4097764438032261/2278791277",
   rewardAmount: 500,
 };
