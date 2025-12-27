@@ -13,12 +13,14 @@ import { motion } from "framer-motion";
 
 export default function WithdrawPage() {
   const { user } = useAuth();
-  const { data: gameState, refetch: refetchGame } = useGameState();
+  const { data: gameState, isLoading: gameStateLoading, refetch: refetchGame } = useGameState();
   const queryClient = useQueryClient();
 
   const [amount, setAmount] = useState("");
   const [ewallet, setEwallet] = useState("");
   const [ewalletType, setEwalletType] = useState("OVO");
+
+  console.log("Withdraw page loaded. GameState:", gameState, "Loading:", gameStateLoading);
 
   // Fetch withdrawal history
   const { data: withdrawals = [] } = useQuery({
@@ -33,8 +35,10 @@ export default function WithdrawPage() {
   // Withdrawal mutation
   const withdrawMutation = useMutation({
     mutationFn: async () => {
+      console.log("Starting withdrawal mutation with:", { amount: parseInt(amount), ewallet, ewalletType });
+      
       const res = await fetch(api.game.withdraw.path, {
-        method: api.game.withdraw.method,
+        method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -44,20 +48,29 @@ export default function WithdrawPage() {
         }),
       });
 
+      console.log("Withdrawal response status:", res.status);
+      
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
+        console.error("Withdrawal error:", data);
         throw new Error(data.message || `Withdrawal failed: ${res.statusText}`);
       }
 
-      return res.json();
+      const result = await res.json();
+      console.log("Withdrawal success:", result);
+      return result;
     },
     onSuccess: () => {
+      console.log("Withdrawal mutation succeeded");
       setAmount("");
       setEwallet("");
       queryClient.invalidateQueries({ queryKey: [api.game.get.path] });
       queryClient.invalidateQueries({ queryKey: [api.game.getWithdrawals.path] });
       refetchGame();
     },
+    onError: (error) => {
+      console.error("Withdrawal mutation error:", error);
+    }
   });
 
   const canWithdraw =
@@ -159,21 +172,32 @@ export default function WithdrawPage() {
                 )}
 
                 {/* Submit Button */}
-                <Button
-                  onClick={() => withdrawMutation.mutate()}
-                  disabled={!canWithdraw || withdrawMutation.isPending}
-                  className="w-full"
-                  size="lg"
-                >
-                  {withdrawMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Processing...
-                    </>
-                  ) : (
-                    "Request Withdrawal"
+                <div>
+                  <Button
+                    onClick={() => {
+                      console.log("Withdraw button clicked. canWithdraw:", canWithdraw, "Amount:", amount, "Ewallet:", ewallet, "GameState:", gameState);
+                      withdrawMutation.mutate();
+                    }}
+                    disabled={!canWithdraw || withdrawMutation.isPending}
+                    className="w-full"
+                    size="lg"
+                    data-testid="button-withdraw-submit"
+                  >
+                    {withdrawMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Processing...
+                      </>
+                    ) : (
+                      "Request Withdrawal"
+                    )}
+                  </Button>
+                  {!canWithdraw && (
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {!gameState ? "Loading balance..." : !amount ? "Enter amount" : !ewallet ? "Enter wallet number" : parseInt(amount) < WITHDRAWAL_CONFIG.minAmount ? `Minimum Rp${WITHDRAWAL_CONFIG.minAmount.toLocaleString()}` : parseInt(amount) > WITHDRAWAL_CONFIG.maxAmount ? `Maximum Rp${WITHDRAWAL_CONFIG.maxAmount.toLocaleString()}` : parseInt(amount) > (gameState?.balance || 0) ? "Insufficient balance" : ""}
+                    </p>
                   )}
-                </Button>
+                </div>
 
                 {withdrawMutation.isError && (
                   <div className="bg-destructive/10 border border-destructive/50 rounded-lg p-3 flex gap-2">
